@@ -130,10 +130,13 @@ def feature_importance_plot(model, feature_names: list) -> None:
     idx = np.argsort(importances)[::-1]
 
     fig, ax = plt.subplots(figsize=(10, 6))
+    labels = [feature_names[i] for i in idx]
     sns.barplot(
         x=importances[idx],
-        y=[feature_names[i] for i in idx],
+        y=labels,
+        hue=labels,
         palette="viridis",
+        legend=False,
         ax=ax,
     )
     ax.set_title("Feature Importance — XGBoost (Gain)")

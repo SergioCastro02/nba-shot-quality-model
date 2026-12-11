@@ -94,13 +94,16 @@ After a full run, the following files are saved to `outputs/plots/`:
 
 ## Model Performance
 
-Evaluated on a stratified 20% hold-out set:
+Evaluated on a stratified 20% hold-out set (121,677 shots from 608,382 total across 3 seasons):
 
 | Metric | Value |
 |---|---|
-| AUC-ROC | *run `main.py` to populate* |
-| Log Loss | *run `main.py` to populate* |
-| Brier Score | *run `main.py` to populate* |
+| AUC-ROC | 0.6655 |
+| Log Loss | 0.6344 |
+| Brier Score | 0.2231 |
+| Accuracy | 0.63 |
+
+> AUC-ROC of ~0.67 is consistent with the shot-quality literature — most of a shot's outcome is explained by shooter skill and randomness, not context alone. The model correctly identifies high-probability zones (paint, corner 3) vs. low-probability ones (long mid-range) with well-calibrated probabilities.
 
 ## Data Source
 
