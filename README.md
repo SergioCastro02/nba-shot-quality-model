@@ -1,112 +1,114 @@
 # NBA Shot Quality Model
 
-A gradient boosting model that predicts the probability of an NBA field goal attempt being made, using spatial and game-context features extracted from the NBA Stats API.
+> 🇺🇸 [Read in English](README.en.md) · Esta é a versão em português.
 
-## Overview
+Um modelo de gradient boosting que prevê a probabilidade de um arremesso da NBA ser convertido, usando características espaciais e do contexto do jogo extraídas da NBA Stats API.
 
-Shot quality models go beyond raw FG% by estimating the *expected* probability of each individual attempt based on where and how it was taken. This model trains on three seasons of shot-by-shot data (~600k attempts) and outputs a calibrated FG% probability per shot.
+## Visão geral
 
-**Target variable:** `SHOT_MADE_FLAG` (1 = made, 0 = missed)
+Modelos de qualidade de arremesso vão além do aproveitamento bruto (FG%): estimam a probabilidade *esperada* de cada tentativa com base em onde e como ela foi feita. Este modelo treina com três temporadas de dados arremesso a arremesso (~600 mil tentativas) e devolve uma probabilidade calibrada de acerto para cada arremesso.
 
-## Features Used
+**Variável alvo:** `SHOT_MADE_FLAG` (1 = acertou, 0 = errou)
 
-| Feature | Source | Description |
+## Variáveis usadas
+
+| Variável | Origem | Descrição |
 |---|---|---|
-| `SHOT_DISTANCE` | NBA API | Distance from the basket (feet) |
-| `SHOT_ANGLE` | Computed | Angle from straight-on via `atan2(LOC_X, LOC_Y)` |
-| `LOC_X`, `LOC_Y` | NBA API | Court coordinates (tenths of feet) |
-| `PERIOD` | NBA API | Game period (1–4, OT = 5+) |
-| `SECONDS_ELAPSED` | Computed | Seconds into the current period |
-| `IS_CLUTCH` | Computed | Last 2 min of 4th quarter / OT |
-| `IS_3PT` | Computed | Three-point attempt flag |
-| `ACTION_TYPE` | NBA API | Shot type (Jump Shot, Layup, etc.) |
-| `SHOT_TYPE` | NBA API | 2PT vs 3PT |
-| `SHOT_ZONE_*` | NBA API | Basic zone, area, and range |
+| `SHOT_DISTANCE` | NBA API | Distância até a cesta (pés) |
+| `SHOT_ANGLE` | Calculada | Ângulo em relação à frente da cesta, via `atan2(LOC_X, LOC_Y)` |
+| `LOC_X`, `LOC_Y` | NBA API | Coordenadas na quadra (décimos de pé) |
+| `PERIOD` | NBA API | Período do jogo (1–4, prorrogação = 5+) |
+| `SECONDS_ELAPSED` | Calculada | Segundos decorridos no período atual |
+| `IS_CLUTCH` | Calculada | Últimos 2 min do 4º quarto / prorrogação |
+| `IS_3PT` | Calculada | Indicador de tentativa de três pontos |
+| `ACTION_TYPE` | NBA API | Tipo de arremesso (Jump Shot, Layup etc.) |
+| `SHOT_TYPE` | NBA API | 2 pontos ou 3 pontos |
+| `SHOT_ZONE_*` | NBA API | Zona básica, área e faixa |
 
-## Tech Stack
+## Tecnologias
 
-| Library | Role |
+| Biblioteca | Papel |
 |---|---|
-| `nba_api` | Shot-by-shot data retrieval |
-| `pandas` / `numpy` | Data manipulation and feature computation |
-| `xgboost` | Gradient boosting classifier |
-| `optuna` | Hyperparameter tuning (50 trials, 5-fold CV) |
-| `scikit-learn` | Pipelines, metrics, calibration |
-| `shap` | Model explainability (SHAP values) |
-| `matplotlib` / `seaborn` | Static visualizations |
-| `plotly` | Interactive charts |
-| `imbalanced-learn` | Class imbalance utilities |
-| `joblib` | Model persistence |
+| `nba_api` | Coleta dos dados arremesso a arremesso |
+| `pandas` / `numpy` | Manipulação dos dados e cálculo das variáveis |
+| `xgboost` | Classificador gradient boosting |
+| `optuna` | Ajuste de hiperparâmetros (50 tentativas, validação cruzada de 5 partes) |
+| `scikit-learn` | Pipelines, métricas, calibração |
+| `shap` | Explicabilidade do modelo (valores SHAP) |
+| `matplotlib` / `seaborn` | Gráficos estáticos |
+| `plotly` | Gráficos interativos |
+| `imbalanced-learn` | Utilitários para classes desbalanceadas |
+| `joblib` | Persistência do modelo |
 
-## Project Structure
+## Estrutura do projeto
 
 ```
 ShotQualityModel/
-├── main.py                      # Entry point — runs the full pipeline
-├── config.py                    # Seasons, paths, feature lists
+├── main.py                      # Ponto de entrada: roda o pipeline completo
+├── config.py                    # Temporadas, caminhos, listas de variáveis
 ├── requirements.txt
 ├── data/
-│   ├── raw/                     # Parquet cache per season (auto-created)
+│   ├── raw/                     # Cache em Parquet por temporada (criado automaticamente)
 │   └── processed/
 ├── models/
-│   └── shot_quality_xgb.joblib  # Trained model
-├── outputs/plots/               # All generated charts
+│   └── shot_quality_xgb.joblib  # Modelo treinado
+├── outputs/plots/               # Todos os gráficos gerados
 └── src/
-    ├── data_collection.py       # nba_api fetcher with Parquet caching
-    ├── feature_engineering.py   # Angle, time context, categorical encoding
-    ├── model.py                 # XGBoost + Optuna tuning
-    ├── evaluate.py              # Metrics, ROC, calibration, SHAP
-    └── visualize.py             # Shot charts and heatmaps
+    ├── data_collection.py       # Coleta via nba_api com cache em Parquet
+    ├── feature_engineering.py   # Ângulo, contexto de tempo, codificação de categorias
+    ├── model.py                 # XGBoost + ajuste com Optuna
+    ├── evaluate.py              # Métricas, ROC, calibração, SHAP
+    └── visualize.py             # Mapas de arremessos e mapas de calor
 ```
 
-## Setup
+## Instalação
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Usage
+## Uso
 
 ```bash
 python main.py
 ```
 
-The first run fetches shot data from the NBA API (~30 API calls per season) and caches results as Parquet files. Subsequent runs load from cache instantly.
+A primeira execução busca os dados de arremessos na NBA API (~30 chamadas por temporada) e guarda o resultado em arquivos Parquet. As execuções seguintes leem do cache na hora.
 
-**Configuring seasons** — edit `config.py`:
+**Configurar as temporadas**: edite o `config.py`:
 
 ```python
 SEASONS = ["2023-24", "2022-23", "2021-22"]
 ```
 
-## Outputs
+## Saídas
 
-After a full run, the following files are saved to `outputs/plots/`:
+Depois de uma execução completa, os arquivos abaixo ficam em `outputs/plots/`:
 
-| File | Description |
+| Arquivo | Descrição |
 |---|---|
-| `shot_chart.png` | Half-court scatter (green = make, red = miss) |
-| `shot_quality_heatmap.png` | Hexbin map of predicted FG% by court zone |
-| `feature_importance.png` | XGBoost gain-based feature rankings |
-| `roc_curve.png` | ROC curve on the held-out test set |
-| `calibration.png` | Predicted probability vs actual FG% |
-| `shap_summary.png` | SHAP values — per-feature impact on predictions |
+| `shot_chart.png` | Dispersão na meia quadra (verde = acerto, vermelho = erro) |
+| `shot_quality_heatmap.png` | Mapa hexagonal do FG% previsto por zona da quadra |
+| `feature_importance.png` | Ranking das variáveis por ganho no XGBoost |
+| `roc_curve.png` | Curva ROC no conjunto de teste separado |
+| `calibration.png` | Probabilidade prevista vs. FG% real |
+| `shap_summary.png` | Valores SHAP: impacto de cada variável nas previsões |
 
-## Model Performance
+## Desempenho do modelo
 
-Evaluated on a stratified 20% hold-out set (121,677 shots from 608,382 total across 3 seasons):
+Avaliado em um conjunto de teste estratificado de 20% (121.677 arremessos, de um total de 608.382 em 3 temporadas):
 
-| Metric | Value |
+| Métrica | Valor |
 |---|---|
-| AUC-ROC | 0.6655 |
-| Log Loss | 0.6344 |
-| Brier Score | 0.2231 |
-| Accuracy | 0.63 |
+| AUC-ROC | 0,6655 |
+| Log Loss | 0,6344 |
+| Brier Score | 0,2231 |
+| Acurácia | 0,63 |
 
-> AUC-ROC of ~0.67 is consistent with the shot-quality literature — most of a shot's outcome is explained by shooter skill and randomness, not context alone. The model correctly identifies high-probability zones (paint, corner 3) vs. low-probability ones (long mid-range) with well-calibrated probabilities.
+> Um AUC-ROC de ~0,67 é coerente com a literatura de qualidade de arremesso: a maior parte do resultado de um arremesso se explica pela habilidade de quem arremessa e pelo acaso, não só pelo contexto. O modelo identifica corretamente as zonas de alta probabilidade (garrafão, três pontos do canto) em contraste com as de baixa (meia distância longa), com probabilidades bem calibradas.
 
-## Data Source
+## Fonte dos dados
 
-Shot data is retrieved from the [NBA Stats API](https://www.nba.com/stats) via the `nba_api` Python library. No API key is required. Data covers regular season games from the configured seasons.
+Os dados de arremessos vêm da [NBA Stats API](https://www.nba.com/stats) pela biblioteca Python `nba_api`. Não é preciso chave de API. Os dados cobrem jogos da temporada regular das temporadas configuradas.
 
-> **Note:** Closest-defender distance and live shot-clock data require the tracking endpoint (`PlayerDashPtShots`), which returns aggregate stats per player/zone rather than per shot. These features can be joined into the pipeline once a per-shot tracking source is available.
+> **Observação:** a distância do defensor mais próximo e os dados de relógio de posse ao vivo dependem do endpoint de rastreamento (`PlayerDashPtShots`), que devolve estatísticas agregadas por jogador e zona, não por arremesso. Essas variáveis podem entrar no pipeline quando houver uma fonte de rastreamento por arremesso.
